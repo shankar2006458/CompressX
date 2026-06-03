@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CompressX - Instant File Compression</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    * { box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; }
+    .glass { background: rgba(255,255,255,0.08); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12); }
+    .glass-hover { transition: all 0.3s; }
+    .glass-hover:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes slideIn { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:translateX(0); } }
+    @keyframes pulse-ring { 0% { transform:scale(0.95); opacity:1; } 100% { transform:scale(1.3); opacity:0; } }
+    @keyframes shimmer { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+    .fade-up { animation: fadeUp 0.6s ease forwards; }
+    .slide-in { animation: slideIn 0.4s ease; }
+    .pulse-ring { animation: pulse-ring 2s ease-out infinite; }
+    .shimmer { animation: shimmer 2s ease-in-out infinite; }
+    .drag-over { border-color: #818cf8 !important; background: rgba(129,140,248,0.1) !important; }
+    .progress-bar { background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899); background-size: 200%; animation: shimmer 2s ease-in-out infinite; }
+    input[type="range"] { -webkit-appearance: none; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #818cf8, #a855f7); outline: none; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); cursor: pointer; }
+    input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: white; border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.3); cursor: pointer; }
+    .file-icon { display: inline-flex; align-items: center; justify-content: center; }
+    .badge { display: inline-block; padding: 0.4rem 0.8rem; border-radius: 0.5rem; font-size: 0.75rem; }
+    .nav-link { position: relative; }
+    .nav-link.active { border-bottom: 2px solid #818cf8; }
+    #mobile-menu {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: all 0.3s ease;
+}
+
+#mobile-menu.open {
+  max-height: 300px;
+  opacity: 1;
+}
+
+.menu-rotate {
+  transform: rotate(90deg);
+}
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+#compression-modal > div {
+  animation: modalPop .35s ease;
+}
+#results-section,
+#results-grid,
+#results-grid > div {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  overflow-x: hidden;
+}
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full overflow-auto bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 text-white">
+  <div id="app" class="w-full h-full flex flex-col"><!-- Toast Container -->
+   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div><!-- Header -->
+   <header class="w-full px-4 sm:px-8 py-4 glass sticky top-0 z-40 border-b border-white/10">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+     <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center flex-shrink-0"><i data-lucide="zap" class="w-6 h-6"></i>
+      </div><span id="app-title" class="text-xl font-bold bg-gradient-to-r from-indigo-300 to-purple-300 bg-clip-text text-transparent">CompressX</span>
+     </div>
+<!-- Desktop Navigation -->
+<nav class="hidden sm:flex items-center gap-6">
+
+  <button onclick="navigateTo('home')"
+          class="nav-link active px-3 py-2 text-sm"
+          id="nav-home">
+    Home
+  </button>
+
+  <button onclick="navigateTo('tools')"
+          class="nav-link px-3 py-2 text-sm"
+          id="nav-tools">
+    Tools
+  </button>
+
+  <button onclick="navigateTo('history')"
+          class="nav-link px-3 py-2 text-sm flex items-center gap-1"
+          id="nav-history">
+    <i data-lucide="history" class="w-4 h-4"></i>
+    History
+  </button>
+
+</nav>
+
+<!-- Mobile Hamburger -->
+<button
+  id="mobile-menu-btn"
+  onclick="toggleMobileMenu()"
+  class="sm:hidden p-2 rounded-lg bg-white/10">
+
+  <i id="menu-icon"
+     data-lucide="menu"
+     class="w-5 h-5 transition-all duration-300">
+  </i>
+
+</button>
+    </div>
+   </header>
+   <div id="mobile-menu"
+     class="sm:hidden glass border-b border-white/10">
+
+  <div class="flex flex-col p-3 gap-2">
+
+    <button onclick="navigateMobile('home')"
+            class="text-left px-4 py-3 rounded-lg hover:bg-white/10">
+      Home
+    </button>
+
+    <button onclick="navigateMobile('tools')"
+            class="text-left px-4 py-3 rounded-lg hover:bg-white/10">
+      Tools
+    </button>
+
+    <button onclick="navigateMobile('history')"
+            class="text-left px-4 py-3 rounded-lg hover:bg-white/10">
+      History
+    </button>
+
+  </div>
+
+</div>
+   <!-- Main Content -->
+   <main class="flex-1 w-full overflow-auto"><!-- HOME SECTION -->
+    <section id="home-section" class="w-full max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-12"><!-- Hero -->
+     <div class="text-center fade-up space-y-4">
+      <h1 class="text-4xl sm:text-6xl font-bold bg-gradient-to-r from-white via-indigo-200 to-purple-300 bg-clip-text text-transparent leading-tight">Compress Files Instantly</h1>
+      <p class="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto">Reduce file sizes by up to 80% while maintaining quality. Compress JPG, PNG and WEBP images instantly in your browser.</p>
+     </div><!-- Upload Zone -->
+     <div class="fade-up">
+      <div id="upload-zone" class="glass-hover glass rounded-3xl p-8 sm:p-12 text-center cursor-pointer border-2 border-dashed border-white/20 transition-all fade-up" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)" onclick="document.getElementById('file-input').click()"><input
+  type="file"
+  id="file-input"
+  multiple
+  accept=".jpg,.jpeg,.png,.webp" class="hidden" onchange="handleFiles(this.files)">
+       <div class="flex flex-col items-center gap-6">
+<div class="flex flex-col items-center gap-4">
+
+  <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
+    <i data-lucide="upload" class="w-12 h-12 text-white"></i>
+  </div>
+
+</div>
+        <div>
+         <p class="text-xl sm:text-2xl font-semibold mb-2">Drop files to compress</p>
+         <p class="text-slate-400 text-sm">or click to browse your device</p>
+        </div>
+        <button class="px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl font-semibold hover:shadow-lg hover:shadow-indigo-500/50 transition"> Select Files </button>
+        <div id="format-badges" class="flex flex-wrap gap-2 justify-center"></div>
+       </div>
+      </div>
+     </div><!-- Features Grid -->
+     <div class="grid sm:grid-cols-3 gap-4 fade-up" style="animation-delay: 0.2s">
+      <div class="glass rounded-2xl p-6 glass-hover"><i data-lucide="cpu" class="w-8 h-8 text-indigo-400 mb-3"></i>
+       <h3 class="font-semibold mb-1">Fast Processing</h3>
+       <p class="text-sm text-slate-400">Compression happens instantly in your browser</p>
+      </div>
+      <div class="glass rounded-2xl p-6 glass-hover"><i data-lucide="lock" class="w-8 h-8 text-purple-400 mb-3"></i>
+       <h3 class="font-semibold mb-1">Privacy First</h3>
+       <p class="text-sm text-slate-400">Files never leave your device—100% secure</p>
+      </div>
+      <div class="glass rounded-2xl p-6 glass-hover"><i data-lucide="file-type" class="w-8 h-8 text-pink-400 mb-3"></i>
+       <h3 class="font-semibold mb-1">Image Compression</h3>
+       <p class="text-sm text-slate-400">Compress JPG, PNG and WEBP images instantly</p>
+      </div>
+     </div>
+    </section><!-- TOOLS SECTION -->
+    <section id="tools-section" class="hidden w-full max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-8">
+     <h1 class="text-3xl font-bold fade-up">Compression Tools</h1>
+     <div id="tools-empty-state" class="glass rounded-2xl p-10 text-center fade-up">
+
+  <div class="w-20 h-20 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+    <i data-lucide="upload-cloud" class="w-10 h-10"></i>
+  </div>
+
+  <h2 class="text-xl font-semibold mb-2">
+    No Files Added Yet
+  </h2>
+
+  <p class="text-slate-400 max-w-md mx-auto mb-6">
+    Upload JPG, PNG or WEBP images to start compressing files instantly.
+  </p>
+
+  <button
+    onclick="navigateTo('home')"
+    class="px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl font-semibold">
+    Upload Files
+  </button>
+
+</div>
+     <!-- File Queue -->
+     <div id="queue-section" class="hidden fade-up">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+       <h2 class="text-lg font-semibold">Files in Queue</h2><span class="text-sm text-slate-400"><span id="queue-count">0</span> file(s)</span>
+      </div>
+      <div id="file-queue" class="flex flex-col gap-2 max-h-96 overflow-y-auto"></div>
+     </div><!-- Settings Panel -->
+     <div id="settings-section" class="hidden glass rounded-2xl p-6 fade-up space-y-6">
+      <h2 class="text-lg font-semibold">
+        Compression Settings
+      </h2>
+      <div class="space-y-6">
+        <div>
+  <label class="text-sm font-medium text-slate-300 mb-3 block">
+    Image Preview
+  </label>
+
+  <div
+    id="image-preview-container"
+    class="h-80 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center p-4">
+
+    <div id="preview-placeholder" class="text-slate-500 text-sm">
+      Upload an image to preview
+    </div>
+
+    <img
+      id="image-preview"
+      class="hidden w-full h-full object-contain"
+      alt="Preview">
+  </div>
+</div>
+        <!-- Compression Level -->
+       <div><label class="text-sm font-medium text-slate-300 mb-3 block">Compression Level</label>
+        <div class="flex gap-2"><button onclick="setCompressionLevel('low')" id="level-low" class="flex-1 py-2.5 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 transition"> High Quality </button> <button onclick="setCompressionLevel('medium')" id="level-medium" class="flex-1 py-2.5 rounded-lg text-sm font-medium bg-gradient-to-r from-indigo-500 to-purple-600 text-white"> Balanced </button> <button onclick="setCompressionLevel('high')" id="level-high" class="flex-1 py-2.5 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 transition"> Max Compression </button>
+        </div>
+        <p class="text-xs text-slate-500 mt-2">Est. reduction: <span id="reduction-estimate">~35%</span></p>
+       </div><!-- Quality Slider -->
+       <div><label class="text-sm font-medium text-slate-300 mb-3 block">Quality: <span id="quality-display">70</span>%</label> <input type="range" id="quality-slider" min="1" max="100" value="70" class="w-full" oninput="updateQuality(this.value)">
+        <p class="text-xs text-slate-500 mt-2">
+        Estimated Size: <span id="estimated-size">Select a file</span>
+        </p>
+       </div>
+      </div>
+      <!-- File Type Filters -->
+
+      <!-- Action Buttons -->
+      <div class="flex gap-3 pt-4"><button onclick="startCompression()" id="compress-btn" class="flex-1 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl font-semibold hover:shadow-lg hover:shadow-indigo-500/50 transition flex items-center justify-center gap-2"> <i data-lucide="zap" class="w-4 h-4"></i> Start Compression </button> <button onclick="clearQueue()" class="px-4 py-3 bg-white/10 rounded-xl font-semibold hover:bg-white/20 transition"> Clear </button>
+      </div>
+     </div><!-- Progress -->
+     <div id="progress-section" class="hidden glass rounded-2xl p-6 fade-up">
+      <div class="flex items-center justify-between mb-3"><span class="font-medium">Compressing your files...</span> <span id="progress-percent" class="text-indigo-400 font-bold">0%</span>
+      </div>
+      <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+       <div id="progress-bar" class="h-full progress-bar rounded-full transition-all duration-300" style="width:0%"></div>
+      </div>
+      <p class="text-xs text-slate-400 mt-2"><span id="progress-files">0</span> of <span id="progress-total">0</span> files processed</p>
+     </div><!-- Results -->
+     <div id="results-section" class="hidden fade-up">
+      <div class="flex items-center justify-between mb-4">
+       <h2 class="text-lg font-semibold">Compression Results</h2>
+       <div class="flex gap-2"><button onclick="downloadAll()" class="px-4 py-2 text-sm rounded-lg bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 transition flex items-center gap-1"> <i data-lucide="download" class="w-4 h-4"></i> Download All </button> <button onclick="resetTools()" class="px-4 py-2 text-sm rounded-lg bg-white/10 hover:bg-white/20 transition"> New Compression </button>
+       </div>
+      </div>
+      <div id="results-grid" class="grid sm:grid-cols-2 gap-4"></div>
+     </div>
+    </section><!-- HISTORY SECTION -->
+    <section id="history-section" class="hidden w-full max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-6">
+     <div class="flex items-center justify-between fade-up">
+      <h1 class="text-3xl font-bold">Compression History</h1><button onclick="clearHistory()" id="clear-history-btn" class="px-4 py-2 text-sm rounded-lg bg-red-500/20 text-red-300 hover:bg-red-500/30 transition"> Clear All </button>
+     </div>
+     <div class="relative fade-up" style="animation-delay: 0.1s"><i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-400"></i> <input type="text" id="history-search" placeholder="Search by filename..." oninput="filterHistory()" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/10 border border-white/10 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-indigo-500 focus:bg-white/20 transition">
+     </div>
+     <div id="history-list" class="flex flex-col gap-2"></div>
+     <div id="history-empty" class="hidden text-center py-16"><i data-lucide="inbox" class="w-12 h-12 mx-auto text-slate-600 mb-3"></i>
+      <p class="text-slate-500 text-sm">No compression history yet.</p>
+     </div><!-- History Stats -->
+     <div id="history-stats" class="hidden grid sm:grid-cols-3 gap-4 fade-up pt-8 border-t border-white/10">
+      <div class="glass rounded-xl p-4 text-center">
+       <p class="text-2xl font-bold text-indigo-300" id="total-compressed">0</p>
+       <p class="text-xs text-slate-400 mt-1">Total Compressions</p>
+      </div>
+      <div class="glass rounded-xl p-4 text-center">
+       <p class="text-2xl font-bold text-purple-300" id="total-saved">0 KB</p>
+       <p class="text-xs text-slate-400 mt-1">Total Storage Saved</p>
+      </div>
+      <div class="glass rounded-xl p-4 text-center">
+       <p class="text-2xl font-bold text-emerald-300" id="avg-compression">0%</p>
+       <p class="text-xs text-slate-400 mt-1">Avg Compression Rate</p>
+      </div>
+     </div>
+    </section>
+   </main>
+  </div>
+  <!-- Compression Modal -->
+<div
+  id="compression-modal"
+  class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-[9999]">
+
+  <div class="glass rounded-3xl p-8 w-[90%] max-w-md">
+
+    <div class="text-center mb-6">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 flex items-center justify-center">
+        <i data-lucide="zap" class="w-8 h-8"></i>
+      </div>
+
+      <h2 class="text-xl font-bold">
+        Compressing Files
+      </h2>
+
+      <p class="text-slate-400 text-sm mt-2">
+        Please wait while we optimize your files...
+      </p>
+    </div>
+
+    <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden">
+      <div
+        id="modal-progress-bar"
+        class="h-full progress-bar rounded-full transition-all duration-500"
+        style="width:0%">
+      </div>
+    </div>
+
+    <div class="flex justify-between mt-3 text-sm">
+      <span id="modal-progress-files">0 of 0</span>
+      <span id="modal-progress-percent">0%</span>
+    </div>
+
+  </div>
+</div>
+
+  <script>
+    // ============ STATE ============
+    let fileQueue = [];
+    let compressionLevel = 'medium';
+    let quality = 70;
+    let currentSection = 'home';
+    let compressionHistory = JSON.parse(localStorage.getItem('cx_history') || '[]');
+    let allResults = [];
+    let estimateTimer;
+
+    // ============ CONFIG ============
+    const defaultConfig = {
+      app_title: 'CompressX',
+      compress_button_text: 'Start Compression',
+      format_heading: 'Supports 40+ file types'
+    };
+
+    const SUPPORTED_FORMATS = [
+      { ext: 'JPG', icon: 'image' },
+      { ext: 'PNG', icon: 'image' },
+      { ext: 'WEBP', icon: 'image' }
+    ];
+
+
+    // ============ NAVIGATION ============
+    function navigateTo(section) {
+      currentSection = section;
+      document.getElementById('home-section').classList.toggle('hidden', section !== 'home');
+      document.getElementById('tools-section').classList.toggle('hidden', section !== 'tools');
+      document.getElementById('history-section').classList.toggle('hidden', section !== 'history');
+
+      ['nav-home', 'nav-tools', 'nav-history'].forEach(id => {
+        document.getElementById(id).classList.remove('active');
+      });
+      document.getElementById('nav-' + section).classList.add('active');
+
+      if (section === 'history') {
+        renderHistory();
+        updateHistoryStats();
+      } else if (section === 'home') {
+        renderFormatBadges();
+      }
+    }
+
+    function renderFormatBadges() {
+      const container = document.getElementById('format-badges');
+      container.innerHTML = SUPPORTED_FORMATS.map(f => `
+        <span class="badge bg-white/10 border border-white/20">${f.ext}</span>
+      `).join('');
+    }
+
+    // ============ TOAST NOTIFICATIONS ============
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgColor = type === 'success' ? 'bg-emerald-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+      toast.className = `fade-up px-4 py-3 rounded-lg text-sm font-medium shadow-lg ${bgColor}/90 text-white backdrop-blur-sm max-w-sm`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // ============ FILE HANDLING ============
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById('upload-zone').classList.add('drag-over');
+    }
+
+    function handleDragLeave(e) {
+      document.getElementById('upload-zone').classList.remove('drag-over');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('upload-zone').classList.remove('drag-over');
+      handleFiles(e.dataTransfer.files);
+    }
+
+    function handleFiles(files) {
+      if (files.length === 0) return;
+
+      for (const file of files) {
+      const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ];
+
+      if (!allowedTypes.includes(file.type)) {
+        showToast(
+          `${file.name} is not supported. Use JPG, PNG or WEBP.`,
+          "error"
+        );
+        continue;
+      }
+        const id = Date.now() + Math.random();
+        fileQueue.push({
+          id,
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          file: file
+        });
+        if (file.type.startsWith("image/")) {
+  const preview = document.getElementById("image-preview");
+  const placeholder = document.getElementById("preview-placeholder");
+
+  preview.src = URL.createObjectURL(file);
+  preview.classList.remove("hidden");
+
+  placeholder.classList.add("hidden");
+}
+      }
+
+      navigateTo('tools');
+      renderQueue();
+      updateEstimatedSize();
+      showToast(`Added ${files.length} file(s) to queue`);
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
+    }
+
+    function renderQueue() {
+      const container = document.getElementById('file-queue');
+      const section = document.getElementById('queue-section');
+      const settingsSection = document.getElementById('settings-section');
+      const emptyState =
+  document.getElementById('tools-empty-state');
+
+if (fileQueue.length === 0) {
+  section.classList.add('hidden');
+  settingsSection.classList.add('hidden');
+
+  const resultsVisible =
+    !document
+      .getElementById('results-section')
+      .classList.contains('hidden');
+
+  if (emptyState) {
+    if (resultsVisible) {
+      emptyState.classList.add('hidden');
+    } else {
+      emptyState.classList.remove('hidden');
+    }
+  }
+
+  return;
+}
+      section.classList.remove('hidden');
+      settingsSection.classList.remove('hidden');
+      if (emptyState)
+  emptyState.classList.add('hidden');
+      document.getElementById('queue-count').textContent = fileQueue.length;
+
+      container.innerHTML = fileQueue.map(f => {
+        const icons = {
+          'image/jpeg': 'image', 'image/png': 'image', 'application/pdf': 'file-pdf',
+          'video/mp4': 'video', 'application/zip': 'archive', 'application/x-rar': 'archive'
+        };
+        const icon = icons[f.type] || 'file';
+        return `
+          <div class="glass rounded-lg p-3 flex items-center gap-3 slide-in">
+            <i data-lucide="${icon}" class="w-5 h-5 text-indigo-400 flex-shrink-0"></i>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium truncate">${f.name}</p>
+              <p class="text-xs text-slate-400">${formatFileSize(f.size)}</p>
+            </div>
+            <button onclick="removeFromQueue(${f.id})" class="text-red-400 hover:text-red-300 p-1 transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function removeFromQueue(id) {
+      fileQueue = fileQueue.filter(f => f.id !== id);
+      renderQueue();
+      if (fileQueue.length === 0) {
+        document.getElementById('settings-section').classList.add('hidden');
+      }
+    }
+
+function clearQueue() {
+  fileQueue = [];
+  renderQueue();
+
+  document.getElementById("image-preview").src = "";
+  document.getElementById("image-preview").classList.add("hidden");
+  document.getElementById("preview-placeholder").classList.remove("hidden");
+
+  document.getElementById("estimated-size").textContent =
+    "Select a file";
+
+  navigateTo('home');
+
+  showToast('Queue cleared');
+}
+
+    // ============ SETTINGS ============
+function setCompressionLevel(level) {
+  compressionLevel = level;
+
+  ['low', 'medium', 'high'].forEach(l => {
+    const btn = document.getElementById('level-' + l);
+
+    if (l === level) {
+      btn.className =
+        'flex-1 py-2.5 rounded-lg text-sm font-medium bg-gradient-to-r from-indigo-500 to-purple-600 text-white';
+    } else {
+      btn.className =
+        'flex-1 py-2.5 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 transition';
+    }
+  });
+
+  if (level === "low") quality = 90;
+  if (level === "medium") quality = 70;
+  if (level === "high") quality = 40;
+
+  document.getElementById("quality-slider").value = quality;
+  document.getElementById("quality-display").textContent = quality;
+
+  const reductions = {
+    low: 'Best Quality',
+    medium: 'Balanced',
+    high: 'Smallest Size'
+  };
+
+  document.getElementById('reduction-estimate').textContent =
+    reductions[level];
+
+  updateEstimatedSize();
+}
+
+function updateQuality(value) {
+  quality = parseInt(value);
+
+  document.getElementById('quality-display').textContent = quality;
+
+  // Sync tabs from slider
+  if (quality >= 80) {
+    compressionLevel = "low";
+  } else if (quality >= 50) {
+    compressionLevel = "medium";
+  } else {
+    compressionLevel = "high";
+  }
+
+  ['low', 'medium', 'high'].forEach(level => {
+    const btn = document.getElementById('level-' + level);
+
+    if (level === compressionLevel) {
+      btn.className =
+        'flex-1 py-2.5 rounded-lg text-sm font-medium bg-gradient-to-r from-indigo-500 to-purple-600 text-white';
+    } else {
+      btn.className =
+        'flex-1 py-2.5 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 transition';
+    }
+  });
+
+  document.getElementById("estimated-size").textContent =
+    "Calculating...";
+
+  clearTimeout(estimateTimer);
+
+  estimateTimer = setTimeout(() => {
+    updateEstimatedSize();
+  }, 300);
+}
+
+async function updateEstimatedSize() {
+  if (fileQueue.length === 0) {
+    document.getElementById("estimated-size").textContent =
+      "Select a file";
+    return;
+  }
+
+  const file = fileQueue[0];
+
+  try {
+    const compressed = await imageCompression(file.file, {
+      maxSizeMB:
+        compressionLevel === "low" ? 3 :
+        compressionLevel === "medium" ? 1 : 0.2,
+      maxWidthOrHeight:
+        compressionLevel === "low" ? 3000 :
+        compressionLevel === "medium" ? 1920 : 1280,
+      useWebWorker: true,
+      initialQuality: quality / 100
+    });
+
+    document.getElementById("estimated-size").textContent =
+      formatFileSize(compressed.size);
+
+  } catch {
+    document.getElementById("estimated-size").textContent =
+      "Calculating...";
+  }
+}
+
+    // ============ COMPRESSION ============
+    async function startCompression() {
+      if (fileQueue.length === 0) {
+        showToast('Please add files first', 'error');
+        return;
+      }
+
+      document.getElementById('compress-btn').disabled = true;
+      const modal =
+  document.getElementById('compression-modal');
+
+modal.classList.remove('hidden');
+modal.classList.add('flex');
+      document.getElementById('results-section').classList.add('hidden');
+      allResults = [];
+
+      const totalFiles = fileQueue.length;
+      const compressionMap = {
+        low: 0.15,
+        medium: 0.35,
+        high: 0.55
+      };
+      const baseReduction = compressionMap[compressionLevel];
+      const qualityFactor = (quality / 100) * 0.5 + 0.5;
+
+      for (let i = 0; i < fileQueue.length; i++) {
+        const file = fileQueue[i];
+        let compressedFile = file.file;
+
+        if (
+          file.type === "image/jpeg" ||
+          file.type === "image/png" ||
+          file.type === "image/webp"
+        ) {
+          let maxSize;
+          let maxDimension;
+
+          if (compressionLevel === "low") {
+            maxSize = 3;
+            maxDimension = 3000;
+          }
+
+          if (compressionLevel === "medium") {
+            maxSize = 1;
+            maxDimension = 1920;
+          }
+
+          if (compressionLevel === "high") {
+            maxSize = 0.2;
+            maxDimension = 1280;
+          }
+
+          compressedFile = await imageCompression(file.file, {
+            maxSizeMB: maxSize,
+            maxWidthOrHeight: maxDimension,
+            useWebWorker: true,
+            initialQuality: quality / 100
+          });
+        }
+
+        allResults.push({
+          ...file,
+          file: compressedFile,
+          compressedSize: compressedFile.size,
+          originalSize: file.size,
+          saved: file.size - compressedFile.size,
+          percentage: Math.round(
+            ((file.size - compressedFile.size) / file.size) * 100
+          )
+        });
+
+        const progress = Math.round(((i + 1) / totalFiles) * 100);
+document.getElementById('modal-progress-bar').style.width =
+  progress + '%';
+
+document.getElementById('modal-progress-percent').textContent =
+  progress + '%';
+
+document.getElementById('modal-progress-files').textContent =
+  `${i + 1} of ${totalFiles}`;
+
+        await new Promise(r => setTimeout(r, 300 + Math.random() * 200));
+      }
+
+      // Save to history
+      allResults.forEach(result => {
+        compressionHistory.unshift({
+          id: Date.now() + Math.random(),
+          name: result.name,
+          date: new Date().toISOString(),
+          originalSize: result.originalSize,
+          compressedSize: result.compressedSize,
+          percentage: result.percentage
+        });
+      });
+      localStorage.setItem('cx_history', JSON.stringify(compressionHistory.slice(0, 200)));
+
+      // Render results
+      renderResults();
+modal.classList.remove('flex');
+modal.classList.add('hidden');
+      document.getElementById('results-section').classList.remove('hidden');
+      document.getElementById('compress-btn').disabled = false;
+
+      document
+  .getElementById('tools-empty-state')
+  .classList.add('hidden');
+
+      fileQueue = [];
+      renderQueue();
+      showToast('✨ Compression complete!');
+    }
+
+    function renderResults() {
+      const grid = document.getElementById('results-grid');
+      grid.innerHTML = allResults.map((result, idx) => `
+        <div class="glass rounded-xl p-4 glass-hover fade-up w-full overflow-hidden" style="animation-delay: ${idx * 50}ms">
+          <div class="flex flex-col gap-2 mb-3 min-w-0">
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold truncate">${result.name}</p>
+              <p class="text-xs text-slate-400 mt-1">${result.type || 'File'}</p>
+            </div>
+            <span class="self-start px-2 py-1 rounded text-xs font-medium bg-emerald-500/20 text-emerald-300">
+              ${result.percentage}% Saved
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mb-3 text-xs min-w-0">
+            <div class="bg-white/5 rounded p-2">
+              <p class="text-slate-400">Original</p>
+              <p class="font-medium">${formatFileSize(result.originalSize)}</p>
+            </div>
+            <div class="bg-white/5 rounded p-2">
+              <p class="text-slate-400">Compressed</p>
+              <p class="font-medium text-emerald-400">${formatFileSize(result.compressedSize)}</p>
+            </div>
+          </div>
+
+          <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mb-3">
+            <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-500" style="width: ${result.percentage}%"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="downloadResult(${result.id})" class="flex-1 py-2 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 transition">
+              Download
+            </button>
+            <button onclick="copyResultInfo(${result.id})" class="py-2 px-3 text-xs font-medium rounded-lg bg-white/10 hover:bg-white/20 transition">
+              <i data-lucide="copy" class="w-3 h-3"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+function downloadResult(id) {
+  const result = allResults.find(r => r.id === id);
+
+  if (!result) return;
+
+  const url = URL.createObjectURL(result.file);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = result.name;
+  document.body.appendChild(a);
+  a.click();
+
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast(`Downloaded ${result.name}`);
+}
+
+    function copyResultInfo(id) {
+      const result = allResults.find(r => r.id === id);
+      if (result) {
+        const text = `${result.name}: ${formatFileSize(result.originalSize)} → ${formatFileSize(result.compressedSize)} (-${result.percentage}%)`;
+        navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard'));
+      }
+    }
+
+function downloadAll() {
+  allResults.forEach(result => {
+    const url = URL.createObjectURL(result.file);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = result.name;
+    document.body.appendChild(a);
+    a.click();
+
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  showToast(`Downloaded ${allResults.length} file(s)`);
+}
+
+function resetTools() {
+  allResults = [];
+  fileQueue = [];
+
+  document.getElementById("image-preview").src = "";
+document.getElementById("image-preview").classList.add("hidden");
+document.getElementById("preview-placeholder").classList.remove("hidden");
+  document.getElementById('results-section').classList.add('hidden');
+  document.getElementById('queue-section').classList.add('hidden');
+  document.getElementById('settings-section').classList.add('hidden');
+
+  document
+    .getElementById('tools-empty-state')
+    .classList.remove('hidden');
+
+  navigateTo('tools');
+}
+
+    // ============ HISTORY ============
+    function filterHistory() {
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const search = (document.getElementById('history-search')?.value || '').toLowerCase();
+      const filtered = compressionHistory.filter(h => h.name.toLowerCase().includes(search));
+
+      const list = document.getElementById('history-list');
+      const empty = document.getElementById('history-empty');
+
+      if (filtered.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      list.innerHTML = filtered.map((item, idx) => `
+        <div class="glass rounded-lg p-4 glass-hover slide-in flex items-center gap-4" style="animation-delay: ${idx * 30}ms">
+          <div class="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+            <i data-lucide="check-circle" class="w-5 h-5 text-purple-400"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium truncate">${item.name}</p>
+            <p class="text-xs text-slate-400">${new Date(item.date).toLocaleDateString()} · ${new Date(item.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <p class="text-xs text-slate-400">${formatFileSize(item.originalSize)}</p>
+            <p class="text-sm font-medium text-emerald-400">${formatFileSize(item.compressedSize)}</p>
+            <p class="text-xs text-slate-400">-${item.percentage}%</p>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function updateHistoryStats() {
+      if (compressionHistory.length === 0) {
+        document.getElementById('history-stats').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('history-stats').classList.remove('hidden');
+      const totalSaved = compressionHistory.reduce((sum, h) => sum + (h.originalSize - h.compressedSize), 0);
+      const avgCompression = compressionHistory.length > 0
+        ? Math.round(compressionHistory.reduce((sum, h) => sum + h.percentage, 0) / compressionHistory.length)
+        : 0;
+
+      document.getElementById('total-compressed').textContent = compressionHistory.length;
+      document.getElementById('total-saved').textContent = formatFileSize(totalSaved);
+      document.getElementById('avg-compression').textContent = avgCompression + '%';
+    }
+
+    function clearHistory() {
+      if (compressionHistory.length === 0) return;
+      compressionHistory = [];
+      localStorage.setItem('cx_history', '[]');
+      renderHistory();
+      updateHistoryStats();
+      showToast('History cleared');
+    }
+
+    function toggleMobileMenu() {
+
+  const menu =
+    document.getElementById("mobile-menu");
+
+  const icon =
+    document.getElementById("menu-icon");
+
+  menu.classList.toggle("open");
+
+  icon.classList.toggle("menu-rotate");
+
+  lucide.createIcons();
+}
+
+function navigateMobile(section) {
+
+  navigateTo(section);
+
+  document
+    .getElementById("mobile-menu")
+    .classList.remove("open");
+
+  document
+    .getElementById("menu-icon")
+    .classList.remove("menu-rotate");
+}
+
+    // ============ INIT ============
+    document.addEventListener('DOMContentLoaded', () => {
+      renderFormatBadges();
+      lucide.createIcons();
+    });
+  </script>
+</html>
